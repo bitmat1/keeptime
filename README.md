@@ -52,14 +52,14 @@ One sequencer step is one monster passing. **SPEED** runs a tower's sequencer at
 
 ## Install
 
-Build it first (below), and back up your FM-1. Then install `app/build/keeptime.fwsc` with M-Flasher or `fm1-base/tools/fm1_install.py`. To go back, install any other firmware the same way; if it does not start, hold OCT- while switching on.
+Back up your FM-1 first. Download the `.fwsc` file from the [latest release](https://github.com/bitmat1/keeptime/releases/latest), or build it (below), and install it with M-Flasher or `fm1-base/tools/fm1_install.py`. To go back, install any other firmware the same way; if it does not start, hold OCT- while switching on.
 
 ## Build
 
 ```sh
 git clone --recursive https://github.com/charlesvestal/fm1-base base   # once
 base/tools/setup_toolchain.sh   # once: JieLi's toolchain. On macOS, Docker or podman must be running
-./build.sh        # app/build/keeptime.fwsc. Uses ../FractalScope/base (or FM1_BASE, or a clone in base/)
+./build.sh        # app/build/keeptime.fwsc; --release X.Y for keeptime-X.Y.fwsc. Uses ../FractalScope/base (or FM1_BASE, or a clone in base/)
 host/run.sh       # every check that needs no FM-1; screenshots and WAVs in build/
 ```
 

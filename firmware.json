@@ -6,7 +6,10 @@
   "license": "MPL-2.0",
   "tagline": "a tower defence game that writes your track",
   "description": "Tower defence where the defence is the song. Monsters march in tempo, every tower has a 4 to 32 step sequencer and its own synth or drum sound, and you can play any tower by hand to fire faster. Four themes: medieval, sci-fi, underwater and insects.",
-  "tags": ["synth", "sequencer"],
+  "tags": ["game", "synth", "sequencer"],
+  "install": "https://github.com/bitmat1/keeptime#install",
+  "source": "https://github.com/bitmat1/keeptime",
+  "screenshot": "docs/img/wave1.png",
   "hardware": {
     "models": ["FM-1"],
     "flash": ["856014", "B36014"],
