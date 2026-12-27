@@ -1,7 +1,7 @@
 # Keep Time's build settings (fm1-base tools/build.py)
 name = "KEEPTIME"              # the build's files: keeptime.fwsc
 title = "Keep Time"
-id_prefix = "FM-1_84"          # package identity (each firmware its own)
+id_prefix = "FM-1_76"          # package identity (each firmware its own)
 usb_manufacturer = "keeptime-fm1"
 usb_product = "KEEP TIME FM-1"
 o2 = ["dsp/*.c"]

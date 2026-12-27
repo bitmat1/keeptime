@@ -2,6 +2,8 @@
 
 A tower defence game for the **M-VAVE FM-1** where the defence is the song. Monsters march in tempo, each tower fires its own synth or drum sound as they pass, and where you build decides what you hear.
 
+**[Play it in the browser](https://bitmat1.github.io/keeptime/web/)**, on a phone or a computer. Turn the sound on.
+
 ![Title](docs/img/title.png) ![A wave](docs/img/wave1.png) ![Jam](docs/img/jam.png) ![Sequencer](docs/img/seq16.png) ![Sci-fi](docs/img/scifi8.png) ![Underwater](docs/img/water8.png) ![Insects](docs/img/insects9.png)
 
 **Status: 0.8.** It builds and passes every check in fm1-base's simulator. An earlier build runs on an FM-1, with the CPU at 33 % with lots of towers firing; 0.8 itself has not been tried there yet.
@@ -52,7 +54,7 @@ One sequencer step is one monster passing. **SPEED** runs a tower's sequencer at
 
 ## Install
 
-Back up your FM-1 first. Download the `.fwsc` file from the [latest release](https://github.com/bitmat1/keeptime/releases/latest), or build it (below), and install it with M-Flasher or `fm1-base/tools/fm1_install.py`. To go back, install any other firmware the same way; if it does not start, hold OCT- while switching on.
+Back up your FM-1 first. Download the `.fwsc` file from the [latest release](https://github.com/bitmat1/keeptime/releases/latest), or build it (below), and install it with M-Flasher or `fm1-base/tools/fm1_install.py`. Keep Time cannot read what another firmware saved, and saving in it may overwrite that work. To go back, install any other firmware the same way; if it does not start, hold OCT- while switching on.
 
 ## Build
 

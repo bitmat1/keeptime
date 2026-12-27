@@ -1,0 +1,11 @@
+{
+  "what": "A groovebox you play as a tower defence game. Monsters march in tempo, and each tower plays its own sound as they pass, from its own 4 to 32 step sequencer. Eight sound engines, 68 presets, boss solos to play back, a jam mode with no monsters, four themes, 20 songs and MIDI clock.",
+  "author": "bitmat1",
+  "kinds": [
+    "groove"
+  ],
+  "play": "https://bitmat1.github.io/keeptime/web/",
+  "image": "docs/img/insects9.png",
+  "color": "#FFCE4A",
+  "sounds": "none"
+}
