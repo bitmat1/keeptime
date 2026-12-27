@@ -6,7 +6,7 @@ A tower defence game for the **M-VAVE FM-1** where the defence is the song. Mons
 
 ![Title](docs/img/title.png) ![A wave](docs/img/wave1.png) ![Jam](docs/img/jam.png) ![Sequencer](docs/img/seq16.png) ![Sci-fi](docs/img/scifi8.png) ![Underwater](docs/img/water8.png) ![Insects](docs/img/insects9.png)
 
-**Status: 0.8.** It builds and passes every check in fm1-base's simulator. An earlier build runs on an FM-1, with the CPU at 33 % with lots of towers firing; 0.8 itself has not been tried there yet.
+**Status: 0.8.** Tested on a real FM-1. It also passes every check in fm1-base's simulator.
 
 ## Play
 

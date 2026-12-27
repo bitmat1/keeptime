@@ -2,7 +2,7 @@
 
 Tower defence firmware for the M-VAVE FM-1 on fm1-base. README.md has the controls and the build commands.
 
-- **State:** 0.8 builds with all of fm1-base's checks `ok` and passes `host/run.sh`. An earlier build runs on the owner's FM-1: CPU up to 33 % with lots of towers firing. 0.8 waits for their report. Never say something works there until the owner confirms it. Still to ask for: whether the screen keeps up, whether hand-played notes feel immediate, the boss solos, MIDI clock.
+- **State:** 0.8 builds with all of fm1-base's checks `ok` and passes `host/run.sh`. The owner has tested 0.8 on their FM-1 (27 December 2026); an earlier build showed CPU up to 33 % with lots of towers firing. Never say a later version works there until the owner confirms it. Still to ask for: whether the screen keeps up, whether hand-played notes feel immediate, the boss solos, MIDI clock.
 - **Settled by the owner:** the name Keep Time; 0.8's difficulty ("just the right level"); loading a song brings back everything (towers, money, wave, tempo, scale, key, theme, difficulty); shots cost nothing (no ammunition); no phantom notes in the game, only in the jam.
 - **Published:** github.com/bitmat1/keeptime; GitHub Pages serves `main`'s root, so `web/` is the browser version at bitmat1.github.io/keeptime/web/ (keep its links relative). `fmhub.json` is the card on thefirmwarehub.com. The identity prefix is `FM-1_76` (84 was in KickSide SideKick's range): never change it now.
 - **Jam** (`G.jam`, a byte in the save): no waves, `spend` is free, the endless line of notes is drawn. In the game that line still runs, unseen, and keeps the tune going.
