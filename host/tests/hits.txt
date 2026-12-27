@@ -1,0 +1,35 @@
+# GLO's SOUNDS: hits only. Silent between waves, heard in one, kept over a restart
+wait 600
+tap PLAY
+wait 1500
+wav always.wav
+wait 3000
+expect peak_db_min -24
+wavstop
+tap GLO
+turn SELECT 4
+turn PRESET 1
+wait 100
+expect hits 1
+shot glo_hits.png
+tap HOME
+wait 6000
+peakreset
+wait 3000
+expect peak_db_max -70
+tapkey 7
+wait 200
+expect peak_db_min -30
+wait 5000
+peakreset
+tap PLAY
+wait 7000
+expect shots >3
+expect peak_db_min -24
+wait 30000
+expect wave 1
+tap SAVE
+wait 300
+reboot
+wait 600
+expect hits 1

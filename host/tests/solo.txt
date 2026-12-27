@@ -1,0 +1,29 @@
+# the tenth wave: the boss plays, the keys light, the answer from a tower near it hurts it; then on past the tenth
+wait 600
+tap GLO
+tap PLAY
+wait 400
+expect cheat 1
+expect goto9 1
+tap PLAY
+wait 21700
+expect solo 1
+shot solo_boss.png
+wait 1500
+expect solo 2
+leds
+expect answer 1
+expect solo 0
+wait 300
+shot solo_won.png
+wait 26000
+expect wave 10
+expect card 1
+shot card.png
+tap PLAY
+wait 200
+expect card 0
+expect bpm 105
+tap PLAY
+wait 200
+expect phase 1

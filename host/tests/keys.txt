@@ -1,0 +1,31 @@
+# no tower under the cursor: the keys switch the towers. A tower off is silent and costs nothing
+wait 600
+tap PLAY
+wait 600
+turn SELECT 1
+wait 1200
+expect cur 9
+leds
+expect off 0
+tapkey 0
+tapkey 1
+wait 100
+expect off 2
+tapkey 2
+wait 100
+expect off 3
+leds
+wait 4000
+peakreset
+wait 3000
+expect peak_db_max -70
+shot keys_off.png
+tap PLAY
+wait 8000
+expect shots 0
+expect coins 110
+tapkey 0
+wait 5000
+expect off 2
+expect shots >2
+leds

@@ -1,0 +1,43 @@
+# MIDI clock followed (125 bpm: a tick each 20 ms), lined up by Start, stopped by Stop; then sent
+wait 600
+tap PLAY
+wait 500
+tap GLO
+turn SELECT 6
+turn PRESET 1
+wait 200
+shot glo_clock.png
+expect follow 0
+expect bpm 100
+clock 120 20
+expect follow 1
+expect bpm >121
+expect bpm <129
+midi FA 00 00
+clock 97 20
+wait 12
+expect step 0
+clock 23 20
+expect step 3
+expect bpm >121
+expect bpm <129
+tap HOME
+tap PLAY
+clock 200 20
+expect paused 0
+midi FC 00 00
+clock 2 20
+expect paused 1
+midi FA 00 00
+clock 2 20
+expect paused 0
+wait 900
+expect follow 0
+expect bpm 100
+expect clocks_out 0
+tap GLO
+turn SELECT 6
+turn PRESET 1
+wait 4000
+expect clocks_out >150
+expect clocks_out <175

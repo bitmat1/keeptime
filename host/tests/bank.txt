@@ -1,0 +1,57 @@
+# the bank of 20: save, refuse to overwrite without asking, load from GLO, over a restart
+wait 600
+tap PLAY
+wait 600
+tap SAVE
+wait 300
+expect page 9
+shot bank_empty.png
+tap SEL
+wait 500
+expect songs 1
+expect page 1
+expect cheat 1
+tap GLO
+turn SELECT 1
+turn PRESET 7
+turn SELECT 4
+turn PRESET 1
+wait 100
+expect diff 2
+expect tempo 7
+tap SAVE
+wait 300
+turn PRESET 1
+tap SAVE
+wait 500
+expect songs 2
+tap SAVE
+wait 200
+turn SELECT -1
+tap SEL
+wait 200
+expect page 9
+shot bank_taken.png
+tap HOME
+reboot
+wait 700
+tap PLAY
+wait 400
+expect towers 3
+tap GLO
+turn SELECT 7
+tap SEL
+wait 300
+expect page 9
+expect songs 2
+turn SELECT 6
+tap SEL
+wait 100
+tap SEL
+wait 500
+expect page 1
+expect towers >39
+expect tempo 7
+expect diff 2
+wait 2000
+expect peak_db_min -24

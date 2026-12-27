@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<!-- SPDX-License-Identifier: MPL-2.0 --><title>Keep Time prototype</title>
+<meta name="claude:search" content="A playable musical tower defence game shown on a pocket synthesizer panel with a small square screen, knobs, buttons and piano keys. You place towers beside a winding path, program each one with a 4 to 32 step sequencer, and play notes to fire by hand. Four illustrated themes: medieval, sci-fi, underwater and insects. Also a groovebox, rhythm strategy game and FM-1 firmware prototype.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap">
+<style>
+:root{color-scheme:dark;--shell:#5a3524;--shell2:#3d2217;--hot:#ffce4a;--panel:#33241c;--cap:#fff6df;--w:min(calc(100vw - 20px),calc(100dvh - 296px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px)),470px)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;overscroll-behavior:none}
+body{background:var(--shell2);color:var(--cap);font:600 14px/1.2 Fredoka,ui-rounded,system-ui,sans-serif;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;transition:background .4s}
+#fm{height:100%;max-width:500px;margin:auto;display:flex;flex-direction:column;align-items:center;gap:7px;background:linear-gradient(var(--shell),var(--shell2));padding:calc(8px + env(safe-area-inset-top,0px)) 8px calc(8px + env(safe-area-inset-bottom,0px))}
+#scr{width:max(var(--w),236px);aspect-ratio:1;flex:none;border-radius:12px;background:#000;box-shadow:0 0 0 4px #17100d,0 0 0 5px #ffffff30;display:block;touch-action:none}
+button,.k{font:inherit;color:inherit;border:0;padding:0;background:none;touch-action:none}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+</style></head><body>
+<main id="fm">
+<canvas id="scr" width="720" height="720" role="img" aria-label="Game screen"></canvas>
+<style>
+#knobs{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));width:100%;height:58px;flex:none}
+.k{display:flex;flex-direction:column;align-items:center;justify-content:space-between;cursor:ns-resize}
+.k i{width:40px;height:40px;border-radius:50%;background:radial-gradient(circle at 38% 30%,#5b5560,#26222b 62%,#151218);box-shadow:0 3px 4px #0007,inset 0 0 0 2px #ffffff14;position:relative}
+.k i::after{content:"";position:absolute;left:18px;top:4px;width:4px;height:13px;border-radius:2px;background:var(--cap)}
+.k:nth-child(n+5) i::after{background:var(--hot)}
+.k span{font-size:11px;white-space:nowrap}
+#btns{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px 5px;width:100%;flex:none}
+#btns button{height:38px;border-radius:9px;background:#201a22;box-shadow:0 3px 0 #0008,inset 0 1px 0 #ffffff22;font-size:13px;color:#fff6df}
+#btns button:active,#btns .dn{transform:translateY(2px);box-shadow:0 1px 0 #0008}
+#btns .on{background:var(--hot);color:#241a12}
+#btns .go{background:#3fae63;color:#fff}
+#keys{position:relative;flex:1 1 92px;min-height:84px;max-height:150px;width:100%;touch-action:none}
+#keys b{position:absolute;top:0;border-radius:0 0 7px 7px;display:flex;align-items:flex-end;justify-content:center;padding-bottom:6px;font-size:12px}
+#keys .wh{height:100%;background:#efe9e0;color:#6b5f57;box-shadow:inset 0 -5px 0 #cfc6ba;border:1px solid #2a211d}
+#keys .bl{height:58%;background:#231d24;color:#d5ccd8;z-index:2;box-shadow:inset 0 -5px 0 #0009;font-size:0}
+#keys .own{background:var(--hot);color:#241a12}
+#keys .hit,#keys .dn{filter:brightness(1.12);transform:translateY(2px);background:#fff;box-shadow:0 0 14px var(--hot)}
+#keys .off{opacity:.55}
+#keys .none{opacity:.4}
+#keys .half{background:color-mix(in srgb,var(--hot) 48%,#2a2320);color:#fff6df}
+#keys .bl.half{background:color-mix(in srgb,var(--hot) 48%,#15100e)}
+#keys .dark{background:#4a4340;color:#9a908a;box-shadow:inset 0 -5px 0 #0005}
+#keys .bl.dark{background:#15110f}
+#keys .hint{box-shadow:inset 0 0 0 4px var(--hot)}
+#pads{display:none;position:absolute;inset:0;grid-template-columns:repeat(8,minmax(0,1fr));gap:5px}
+#pads button{border-radius:8px;background:#efe9e0;color:#6b5f57;box-shadow:inset 0 -4px 0 #cfc6ba;font-size:15px}
+#pads .on{background:var(--hot);color:#241a12;box-shadow:inset 0 -4px 0 #0003}
+#pads .now{outline:3px solid #fff;outline-offset:-3px}
+#pads button:disabled{opacity:.25}
+.seq #pads{display:grid}.seq #keys b{display:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<div id="knobs"></div>
+<div id="btns"></div>
+<div id="keys"><div id="pads"></div></div>
+<div id="say" aria-live="polite" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></div>
+</main>
+<script src="core.js"></script>
+<script src="themes.js"></script>
+<script src="sound.js"></script>
+<script>
+// Keep Time - screen, controls and clock. SPDX-License-Identifier: MPL-2.0
+'use strict';
+{
+const $ = id => document.getElementById(id), C = Core, { THEMES } = Art, KEY = 'keep-time-v1';
+const NAMES = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'], nn = n => NAMES[n % 12] + (Math.floor(n / 12) - 1);
+const SCALES = [['Minor pentatonic',[0,3,5,7,10]],['Minor',[0,2,3,5,7,8,10]],['Major',[0,2,4,5,7,9,11]],['Dorian',[0,2,3,5,7,9,10]],['Phrygian',[0,1,3,5,7,8,10]],['All notes',[0,1,2,3,4,5,6,7,8,9,10,11]]];
+const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), X = x => x * 20 + 10, Y = y => y * 20 + 30;
+const cv = $('scr'), g = cv.getContext('2d');
+
+// ---------- settings and state ----------
+const S = { theme: 0, tempo: 0, key: 0, scale: 0, hits: 0, diff: 0, pixels: 0, vol: 75 };
+let G = C.newGame(), page = 'title', cur = 8, shop = 1, preset = 0, note = null, oct = 0, row = 0, step0 = 0, arm = false, rec = false, moving = null;
+let paused = false, snap = null, last = null, lastJam = null, msg = '', msgT = 0, fx = [], bits = [], kicks = {}, shake = 0, hot = [], mapCv = null, bank = 0, confirmNew = false, card = false, mbank = 0, sure = false, songSel = 0, loading = false;
+let solo = { i: -1, until: 0 };
+const store = (k, v) => { try { if (v === undefined) return JSON.parse(localStorage.getItem(k)); localStorage.setItem(k, JSON.stringify(v)); } catch (e) { return null; } };
+Object.assign(S, store(KEY + '-set') || {}); if (!THEMES[S.theme]) S.theme = 0;
+const T = () => THEMES[S.theme], tw = () => C.at(G, cur), bpm = () => clamp(100 + Math.min(100, Math.floor(G.wave / 10) * 5) + S.tempo, 50, 200); // 5 faster every ten waves
+const say = (m, t = 2.2) => { msg = m; msgT = performance.now() + t * 1000; $('say').textContent = m; };
+const pack = () => ({ v: 4, jam: G.jam, tempo: S.tempo, scale: S.scale, key: S.key, theme: S.theme, diff: S.diff, coins: G.coins, wave: G.wave, hearts: G.hearts, towers: G.towers, kills: G.kills, id: G.id });
+function save() { if (G.jam) return store(KEY + '-jam', pack()); if (G.phase === 'build') store(KEY, pack()); else if (snap) store(KEY, snap); } // the game itself, for Continue
+// The song bank: 20 places
+const SONGS = 20, songs = Array.from({ length: SONGS }, (_, i) => store(KEY + '-song' + i));
+function songSave(i) {
+  if (!G.towers.length) return say('Nothing to save yet');
+  if (songs[i] && !sure) { sure = true; return say(`Song ${i + 1} is taken. Tap again to replace`, 4); }
+  const o = JSON.parse(JSON.stringify(pack())); if (G.phase !== 'build' && snap) for (const k of ['coins', 'hearts', 'wave', 'kills']) o[k] = snap[k];
+  sure = false; songs[i] = o; store(KEY + '-song' + i, o); page = 'home'; say(store(KEY + '-song' + i) ? 'Saved as song ' + (i + 1) : 'This browser would not save it');
+}
+function songLoad(i) {
+  const o = songs[i]; if (!o) return say('Nothing saved here');
+  if (!sure && G.towers.length) { sure = true; return say('Leaves this game. Tap again to load', 4); }
+  sure = false; for (const k of ['tempo', 'scale', 'key', 'diff', 'theme']) if (o[k] != null) S[k] = o[k]; store(KEY + '-set', S);
+  load(o); skin(); Sound.setRoom(T().room); page = 'home'; retime(); say(`Song ${i + 1} loaded`);
+}
+function openBank(l) { loading = l; sure = false; page = 'bank'; const i = songs.findIndex(o => !!o === l); songSel = Math.max(0, i); }
+const songGo = i => { if (i !== songSel) sure = false; songSel = i; loading ? songLoad(i) : songSave(i); };
+// Games saved before every square could be built on: 24 squares, by column and row
+const OLD = [[0,0],[2,0],[4,0],[6,0],[7,0],[8,0],[10,0],[10,2],[10,4],[7,2],[5,2],[4,2],[2,2],[2,4],[3,4],[5,4],[8,4],[11,4],[10,6],[11,8],[9,6],[7,6],[6,6],[1,8]];
+function load(o, heartsMin = 0) {
+  const st = G.step, H = C.newGame(null, S.diff); Object.assign(H, JSON.parse(JSON.stringify(o))); H.towers.forEach(t => { t.type = C.typeOf(t.engine); t.speed ??= 1; t.fast ??= false; t.off ??= false; t.hits ??= t.pat.map(() => 1); if (o.v !== 4) t.slot = C.slotAt(...OLD[t.slot]); }); H.diff = S.diff; H.solo = { state: 0, len: 0, at: 0, notes: [] }; H.rng = (Math.random() * 4e9) >>> 0; card = false; H.hearts = Math.max(H.hearts, heartsMin); H.phase = 'build';
+  H.step = st; const q = C.newGame(null, S.diff); q.wave = H.wave; H.streams = [Object.assign(q.streams[0], { start: Math.ceil((st + 1) / 16) * 16 - 48 })]; C.relay(H); chWave = chWant = H.wave; G = H; fx = []; bits = [];
+}
+
+// ---------- clock: audio time <-> musical steps ----------
+let t0 = 0, r0 = 0, b0 = 0;
+const raw = t => r0 + (t - t0) / (15 / b0);
+const timeAt = s => t0 + (s - r0) * (15 / b0);
+const now = () => Sound.ctx ? Sound.ctx.currentTime : 0;
+const heard = () => now() - Math.min(0.12, Sound.ctx ? (Sound.ctx.outputLatency || Sound.ctx.baseLatency || 0) : 0);
+function retime() { const t = now(), s = b0 ? raw(t) : 0; b0 = bpm(); t0 = t; r0 = s; Sound.setTempo(b0); }
+const stepNow = () => b0 ? raw(heard()) : performance.now() / 160;
+
+// Each wave has a chord: the towers' notes move to it (drums stay), at the first bar line after the wave before is won
+const chordOf = w => (S.scale === 2 ? [0, -3, 5, -5, 2, 0, -3, -5] : [0, -4, 3, -2, 5, 0, -4, -5])[w % 8], chordName = w => NAMES[(S.key + chordOf(w) + 12) % 12];
+let chWave = 0, chWant = 0, chFrom = 0;
+function chordShift(step) { if (G.wave !== chWant) { chWant = G.wave; chFrom = Math.ceil(step / 16) * 16; } if (step >= chFrom) chWave = chWant; return chordOf(chWave); }
+const soloNote = d => { let n = 60; for (;; n++) if (inScale(n) && d-- === 0) return n; }; // a boss's note: up the scale from C4
+const BOSS = { engine: 4, preset: 3, tone: 80, decay: 48, level_: 88, pan: 50, attack: 0, sustain: 10, punch: 40, drive: 18, rate: 40, vib: 12, wob: 0, echo: 22, verb: 34 };
+function tick() {
+  if (!Sound.ctx || paused || page === 'title') return;
+  const to = raw(now() + 0.11);
+  if (to <= G.step) return;
+  if (to - G.step > 64) G.step = to - 1;
+  for (const e of C.advance(G, to)) {
+    // Sounds: hits only. A tower is heard, and seen to fire, only when it shoots at a living monster
+    if (S.hits && !card && !G.jam && e.ghost) continue;
+    if (e.e === 'shot') {
+      const v = (e.ghost && !G.jam ? 0.72 : 0.95) * (e.sub ? 0.75 : 1), at = timeAt(e.step), n = e.note.chord != null ? e.note.chord + [0, 4, 7, 12][e.note.i] : e.note;
+      Sound.play(e.t, e.t.engine ? snapTo(n + chordShift(e.step), e.t) : n, at, v);
+    }
+    if (e.e === 'solo') Sound.play(BOSS, soloNote(e.note), timeAt(e.step), 1);
+    fx.push(e);
+  }
+}
+setInterval(tick, 25);
+const inScale = n => SCALES[S.scale][1].includes(((n - S.key) % 12 + 12) % 12);
+const snapTo = (n, t) => { if (t && t.engine === 0) return n; for (let d = 0; d < 7; d++) { if (inScale(n - d)) return n - d; if (inScale(n + d)) return n + d; } return n; };
+
+// ---------- sound on every gesture (iPhone needs a tap before audio) ----------
+async function wake() { if (!Sound.ctx) { Sound.init(T().room); Sound.setVol(S.vol / 100); retime(); } if (!paused && Sound.ctx.state !== 'running') { try { await Sound.ctx.resume(); } catch (e) { /* next tap */ } } }
+addEventListener('pointerdown', wake, true); addEventListener('touchend', wake, true); addEventListener('keydown', wake, true);
+function pause(v) { paused = v; if (Sound.ctx) v ? Sound.ctx.suspend() : Sound.ctx.resume(); }
+document.addEventListener('visibilitychange', () => { if (document.hidden && page !== 'title') { save(); pause(true); } });
+
+// ---------- actions ----------
+const rich = p => G.jam || G.coins >= p;
+function start(kind) {
+  if (kind === 'load' && last) load(last);
+  else if (kind === 'jam' && lastJam) load(lastJam);
+  else if (kind === 'beat' || kind === 'jam' || kind === 'newjam') { const f = (x, type, pat, nt, set) => ({ slot: C.slotAt(x, 0), type, note: nt, set: { pat: pat.map(v => v ? nt : null), ...set } });
+    G = C.newGame([f(8, 1, [1,1,1,1], 48), f(10, 1, [1,1,1,1], 72, { preset: 2 }), f(4, 1, [0,1,0,1], 60, { preset: 1 })], S.diff); G.coins -= 210; cur = 8; }
+  else { G = C.newGame(null, S.diff); cur = 6; }
+  const kept = kind === 'load' || (kind === 'jam' && lastJam); if (!kept) G.jam = kind.endsWith('jam');
+  if (!kept) { G.rng = (Math.random() * 4e9) >>> 0; card = false; chWave = chWant = 0; fx = []; bits = []; }
+  G.step = b0 ? raw(now()) : 0; const s = G.streams[0]; if (!kept) { s.start = Math.ceil((G.step + 1) / 16) * 16 - 32; }
+  page = 'home'; retime(); say(G.jam ? 'Jam: no monsters, everything is free' : kind === 'new' ? 'Tap a square twice to build there' : 'Press PLAY when you like the groove', 5); last = null;
+}
+function openShop(n) { page = 'shop'; note = n; preset = C.TYPES[shop].preset; tryOut(); }
+function pick(i) { shop = (i + 8) % 8; preset = C.TYPES[shop].preset; tryOut(); }
+const presets = e => Sound.ENGINES[e].p.length;
+function shopSound(d) { const n = presets(C.TYPES[shop].engine); preset = (preset + d + n) % n; tryOut(); }
+function sound(d) { // another preset of the tower's; a drum's notes move to where that drum is tuned
+  const t = tw(), n = presets(t.engine), p = (t.preset + d + n) % n, k = t.engine ? 0 : Sound.DRUM_NOTE[p] - Sound.DRUM_NOTE[t.preset]; t.preset = p;
+  if (k) { t.note = clamp(t.note + k, 12, 108); t.pat = t.pat.map(v => v == null ? null : clamp(v + k, 12, 108)); } Sound.play(t, t.note, now(), 0.8); save();
+}
+const draft = () => { const Q = C.TYPES[shop]; return { ...blank, engine: Q.engine, preset, note: note ?? (Q.engine ? Q.note : Sound.DRUM_NOTE[preset]) }; };
+const blank = { tone: 60, decay: 50, level_: 75, pan: 50, attack: 0, sustain: 0, punch: 50, drive: 0, rate: 30, vib: 0, wob: 0, echo: 10, verb: 15 };
+const tryOut = () => { const d = draft(); Sound.play(d, d.note, now(), 0.9); };
+function buy() {
+  if (G.phase !== 'build') return say('Build between waves');
+  const Q = C.TYPES[shop]; if (!rich(Q.price)) { Sound.blip(41); return say('Not enough coins'); }
+  const d = draft(), t = C.place(G, cur, shop, d.note); if (!t) return; t.preset = preset;
+  page = 'home'; kicks[t.id] = performance.now(); burst(X(C.SLOTS[cur].x), Y(C.SLOTS[cur].y), T().hot, 14); Sound.play(t, t.note, now(), 1); say(T().towers[shop] + ' placed. SEQ sets when it fires', 3); save();
+}
+function go() {
+  if (G.jam) return pause(!paused);
+  if (G.phase === 'build') { snap = JSON.parse(JSON.stringify(pack())); if (!G.towers.length) return say('Build a tower first'); G.diff = S.diff; if (C.startWave(G)) { page = 'home'; const w = C.wave(G.wave), m = T().mon[w.type]; card = false; say(`${w.boss ? T().boss : m.n}: ${w.tip ? w.tip.toLowerCase() + ', ' : ''}chord ${chordName(G.wave)}`, 4); retime(); } }
+  else if (G.phase === 'wave') pause(!paused);
+}
+// No tower under the cursor: the keys switch the towers on and off, in reading order, 17 at a time (OCT for more)
+const inOrder = () => [...G.towers].sort((a, b) => a.slot - b.slot);
+function toggle(k) { const t = inOrder()[mbank * 17 + k]; if (!t) return; t.off = !t.off; kicks[t.id] = performance.now(); say(T().towers[t.type] + (t.off ? ' off' : ' on'), 1.2); }
+function press(n) { // a piano key
+  const t = tw();
+  if (page === 'title') return Sound.blip(n, 0, 0.6, 3, 1);
+  if (page === 'shop') { note = snapTo(n, C.TYPES[shop]); return tryOut(); }
+  if (!t || moving) return toggle(n - base());
+  n = snapTo(n, t);
+  if (arm) { const d = n - t.note; t.note = n; t.pat = t.pat.map(v => v == null ? null : clamp(v + d, 12, 108)); arm = false; say('Auto-fire note: ' + nn(n)); }
+  if (rec && page === 'seq') { t.pat[step0] = n; step0 = (step0 + 1) % t.pat.length; bank = step0 >> 4; }
+  Sound.play(t, n, now(), 1); kicks[t.id] = performance.now();
+  const s = stepNow(), off = Math.abs(s - Math.round(s)) * 15 / b0;
+  if (G.solo.state === 2) { const a = C.answer(G, t, s, (n - soloNote(G.solo.notes[G.solo.at]) + 120) % 12 === 0); if (a === 'far') say('Too far: use a tower near the boss'); if (a === 'wrong') { Sound.blip(41, 0.06); say('Not that one: from the start', 1.5); } }
+  const r = C.manual(G, t, s, off < 0.05);
+  if (r && r.woke) say(T().towers[t.type] + ' is awake'); if (r && r.inTime) float(X(C.SLOTS[cur].x), Y(C.SLOTS[cur].y) - 12, 'In time');
+  fx.push(...G.out); G.out = [];
+}
+function button(b) {
+  const t = tw(); confirmNew = b === 'SEL' ? confirmNew : false; if (b !== 'SEL') offer = 0;
+  if (page === 'title') { if (b === 'PLAY' || b === 'SEL') start(last ? 'load' : 'beat'); return; }
+  if (b !== 'SEL' && b !== 'SAVE') sure = false;
+  if (G.phase === 'over' || card) { if (b === 'PLAY' || b === 'SEL') again(); return; }
+  if (b !== 'SEL') arm = false; if (b !== 'REC' && b !== 'OCT-' && b !== 'OCT+' && b !== 'PLAY' && b !== 'SEL') rec = false;
+  const tab = { SEQ: 'seq', ENV: 'env', LFO: 'lfo', FX: 'fx', EDIT: 'edit' }[b];
+  if (tab) { if (!t) return say('Choose a tower first'); page = page === tab ? 'home' : tab; row = 0; step0 = 0; bank = 0; return; }
+  if (b === 'GLO') { page = page === 'glo' ? 'home' : 'glo'; row = 0; }
+  if (b === 'HOME') { page = 'home'; moving = null; }
+  if (b === 'SAVE') { if (page === 'bank' && !loading) songSave(songSel); else openBank(false); }
+  if (b === 'PLAY') go();
+  if (b === 'ARP' && t) { t.arp = (t.arp + 1) % 3; say('Arpeggio: ' + ['off', 'octaves', 'chord'][t.arp]); }
+  if (b === 'REC') { if (!t) return say('Choose a tower first'); rec = !rec; page = rec ? 'seq' : page; say(rec ? 'Play notes to fill the steps' : 'Recording off'); }
+  if (b === 'OCT-' || b === 'OCT+') { if (page === 'seq' && !rec) bank = clamp(bank + (b === 'OCT+' ? 1 : -1), 0, Math.ceil(t.pat.length / 16) - 1); else if (!t && page !== 'shop') { mbank = clamp(mbank + (b === 'OCT+' ? 1 : -1), 0, 3); say(`Keys: towers ${mbank * 17 + 1} up`, 1.3); } else oct = clamp(oct + (b === 'OCT+' ? 1 : -1), -3, 3); }
+  if (b === 'SEL') {
+    if (moving) { if (C.move(G, moving, cur)) { say('Moved for free'); moving = null; save(); } else say('That square is taken'); return; }
+    if (page === 'shop') return buy(); if (page === 'glo') return glo(1, true); if (page === 'bank') return songGo(songSel); if (page === 'edit') return edit(row);
+    if (page === 'seq') return offer > performance.now() ? buyFast() : flip(step0);
+    if (!t) return openShop(null); arm = !arm; if (arm) say('Press a key to set the auto-fire note', 4);
+  }
+}
+function edit(i) {
+  const t = tw(); if (!t) return; if (G.phase !== 'build') return say('Only between waves');
+  if (i === 0) { if (t.level >= C.MAXLV) return say('Already at top level'); if (C.upgrade(G, t)) { kicks[t.id] = performance.now(); burst(X(C.SLOTS[cur].x), Y(C.SLOTS[cur].y), T().hot, 18); Sound.play(t, t.note, now()); Sound.blip(84, 0.08); say('Level ' + t.level); } else { Sound.blip(41); say('Not enough coins'); } }
+  if (i === 1) return buyFast();
+  if (i === 2) { moving = t; page = 'home'; say('Choose an empty square, then SEL', 5); }
+  if (i === 3) { C.sell(G, t); page = 'home'; Sound.blip(79); say(G.jam ? 'Removed' : 'Sold'); } save();
+}
+function flip(i) { // a step: on; tapped again, chosen (for its hits and note); once more, off
+  const t = tw(); if (!t || i >= t.pat.length) return; const was = step0; step0 = i; if (t.pat[i] != null && was !== i) return; t.pat[i] = t.pat[i] == null ? t.note : null; if (t.pat[i] != null) Sound.play(t, t.pat[i], now(), 0.7); save(); }
+// Sequencer speed: half and normal are free; double is bought, on a second yes
+let offer = 0;
+function speed(sp) {
+  const t = tw(); if (!t || sp < 0 || sp > 2) return;
+  if (sp === 2 && !t.fast) { if (G.jam) return buyFast(); if (offer > performance.now()) return buyFast(); if (G.phase !== 'build') return say('Double speed: buy it between waves'); offer = performance.now() + 4000; return say(`Double speed costs ${C.fastCost(t)}: SEL to buy`, 4); }
+  offer = 0; C.setSpeed(G, t, sp); save();
+}
+function buyFast() {
+  const t = tw(); offer = 0; if (!t) return; if (G.phase !== 'build') return say('Only between waves'); if (t.fast) { C.setSpeed(G, t, t.speed === 2 ? 1 : 2); return save(); }
+  if (!C.buyFast(G, t)) { Sound.blip(41); return say('Not enough coins'); }
+  kicks[t.id] = performance.now(); burst(X(C.SLOTS[cur].x), Y(C.SLOTS[cur].y), T().hot, 18); Sound.play(t, t.note, now()); Sound.blip(84, 0.08); Sound.blip(91, 0.16); say('Double speed is on'); save();
+}
+function setHits(h) { const t = tw(); if (!t) return; if (t.pat[step0] == null) t.pat[step0] = t.note; t.hits[step0] = clamp(h, 1, 4); for (let j = 0; j < t.hits[step0]; j++) Sound.play(t, t.pat[step0], now() + j * 7.5 / b0, j ? 0.6 : 0.8); save(); }
+function setTheme(d) { S.theme = (S.theme + d + THEMES.length) % THEMES.length; skin(); Sound.setRoom(T().room); Sound.blip([60, 72, 48, 67][S.theme], 0, 0.7, [3, 7, 6, 3][S.theme], [2, 3, 2, 1][S.theme]); }
+const ROWS = ['Theme', 'Tempo', 'Scale', 'Key', 'Sounds', 'Difficulty', 'Load song', 'Screen', 'New game'];
+function glo(d, enter) {
+  if (row === 0) setTheme(d); if (row === 1) { S.tempo = clamp(S.tempo + d, -50, 100); retime(); }
+  if (row === 2) S.scale = (S.scale + d + SCALES.length) % SCALES.length; if (row === 3) S.key = (S.key + d + 12) % 12; if (row === 4) { S.hits ^= 1; say(S.hits ? 'Towers sound only on a hit' : 'The tune always plays'); } if (row === 5) { const o = [1, 0, 2]; S.diff = o[(o.indexOf(S.diff) + d + 3) % 3]; if (G.phase === 'build') G.diff = S.diff; say('Counts from the next wave'); } if (row === 6 && enter) openBank(true); if (row === 7) { S.pixels ^= 1; size(); }
+  if (row === 8 && enter) { if (confirmNew) { page = 'title'; last = store(KEY); lastJam = store(KEY + '-jam'); confirmNew = false; } else { confirmNew = true; say('Tap again to leave this game', 4); } }
+  store(KEY + '-set', S); keyPaint();
+}
+function again() { if (G.phase === 'over') { load(snap, 5); say('Same wave, at least five hearts', 4); } else { card = false; say('On to the next ten: harder, and faster', 3.5); } page = 'home'; retime(); }
+const PG = { home: [['Tone', 'tone'], ['Decay', 'decay'], ['Level', 'level_'], ['Pan', 'pan']], env: [['Attack', 'attack'], ['Decay', 'decay'], ['Hold', 'sustain'], ['Punch', 'punch']], lfo: [['Rate', 'rate'], ['Vibrato', 'vib'], ['Wobble', 'wob'], null], fx: [['Drive', 'drive'], ['Echo', 'echo'], ['Reverb', 'verb'], ['Pan', 'pan']] };
+const knobMap = () => page === 'glo' ? [['Theme', T().name], ['Tempo', bpm()], ['Scale', SCALES[S.scale][0].split(' ')[0]], ['Key', NAMES[S.key]]]
+  : page === 'seq' && tw() ? [['Length', tw().pat.length], ['Speed', C.SPEEDS[tw().speed]], ['Hits', tw().pat[step0] == null ? 0 : tw().hits[step0]], ['Note', nn(tw().pat[step0] ?? tw().note)]]
+  : tw() ? (PG[page] || PG.home).map(p => p ? [p[0], tw()[p[1]]] : ['', '']) : null;
+function knob(k, d) {
+  if (k === 'MASTER') { S.vol = clamp(S.vol + d * 3, 0, 100); Sound.setVol(S.vol / 100); say('Volume ' + S.vol); return store(KEY + '-set', S); }
+  if (page === 'title') { if (k !== 'SELECT') { setTheme(Math.sign(d)); store(KEY + '-set', S); } return; }
+  const t = tw(), u = Math.sign(d);
+  if (k === 'SELECT') { if (page === 'shop') return pick(shop + u); if (page === 'glo') row = (row + u + 9) % 9; else if (page === 'bank') { songSel = (songSel + u + 20) % 20; sure = false; } else if (page === 'edit') row = (row + u + 4) % 4; else if (page === 'seq' && t) { step0 = (step0 + u + t.pat.length) % t.pat.length; bank = step0 >> 4; } else { cur = (cur + u + C.SLOTS.length) % C.SLOTS.length; arm = false; if (!tw()) page = 'home'; } return; }
+  if (page === 'bank') { songSel = (songSel + (k === 'PRESETS' ? 5 * u : u) + 20) % 20; sure = false; return; }
+  if (k === 'PRESETS') { if (page === 'glo') return glo(u); if (page === 'shop') return shopSound(u); if (!t) return openShop(null); return sound(u); }
+  if (k === 'ALGORITHM') { if (page === 'glo') return glo(u); if (page === 'shop') return pick(shop + u); if (!t) return openShop(null); return say('PRESETS changes this tower\'s sound'); }
+  const i = +k.slice(4) - 1;
+  if (page === 'glo') { const r = row; row = i; glo(i === 1 ? d : u); row = r; return; }
+  if (!t) return;
+  if (page === 'seq') {
+    if (i === 0) { const L = C.LENGTHS; C.setLen(t, L[clamp(L.indexOf(t.pat.length) + u, 0, 3)]); step0 %= t.pat.length; bank = Math.min(bank, (t.pat.length - 1) >> 4); }
+    if (i === 1) { if (t.speed + u === 2 && !t.fast && offer > performance.now()) return; speed(t.speed + u); }
+    if (i === 2) setHits(t.pat[step0] == null ? 1 : t.hits[step0] + u);
+    if (i === 3) { let n = t.pat[step0] ?? t.note; do n += u; while (!inScale(n) && t.engine); t.pat[step0] = clamp(n, 12, 108); Sound.play(t, t.pat[step0], now(), 0.7); }
+    return;
+  }
+  const p = (PG[page] || PG.home)[i]; if (p) { t[p[1]] = clamp(t[p[1]] + d * 2, 0, 100); }
+}
+
+// ---------- build the panel ----------
+$('knobs').innerHTML = [['MASTER', 'Master'], ['SELECT', 'Select'], ['PRESETS', 'Presets'], ['ALGORITHM', 'Algor.'], ['KNOB1', 'Knob 1'], ['KNOB2', 'Knob 2'], ['KNOB3', 'Knob 3'], ['KNOB4', 'Knob 4']].map(([k, l]) => `<div class="k" id="${k}" role="slider" tabindex="0" aria-label="${l}" aria-valuenow="0"><i></i><span>${l}</span></div>`).join('');
+for (const k of document.querySelectorAll('.k')) {
+  let y = 0, a = 0, sum = 0, id = null, moved = false; const big = ['SELECT', 'PRESETS', 'ALGORITHM'].includes(k.id);
+  const turn = d => { a += d * 14; k.firstChild.style.transform = `rotate(${a}deg)`; knob(k.id, d); };
+  k.onpointerdown = e => { k.setPointerCapture(e.pointerId); id = e.pointerId; y = e.clientY - e.clientX; sum = 0; moved = false; };
+  k.onpointermove = e => { if (e.pointerId !== id) return; const v = e.clientY - e.clientX; sum += y - v; y = v; const q = big ? 20 : page === 'seq' ? 20 : 5; while (Math.abs(sum) >= q) { const d = Math.sign(sum); sum -= d * q; moved = true; turn(d); } };
+  k.onpointerup = e => { if (!moved && id != null) { const r = k.getBoundingClientRect(); turn(e.clientX < r.left + r.width / 2 ? -1 : 1); } id = null; }; k.onpointercancel = () => { id = null; };
+  k.onkeydown = e => { const d = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1 }[e.key]; if (d) { e.preventDefault(); e.stopPropagation(); turn(d); } };
+}
+const BT = ['FX', 'SEL', 'ENV', 'LFO', 'EDIT', 'GLO', 'HOME', 'SAVE', 'ARP', 'SEQ', 'REC', 'OCT-', 'OCT+', 'PLAY'];
+$('btns').innerHTML = BT.map(b => `<button id="b${b}" aria-label="${b}">${b}</button>`).join('');
+for (const b of BT) { const e = $('b' + b); e.onpointerdown = v => { v.preventDefault(); e.classList.add('dn'); button(b); }; e.onpointerup = e.onpointercancel = e.onpointerleave = () => e.classList.remove('dn'); e.onkeydown = v => { if (v.key === 'Enter' || v.key === ' ') { v.preventDefault(); v.stopPropagation(); button(b); } }; }
+const KN = []; { const wn = [0, 2, 4, 5, 7, 9, 11, 12, 14, 16], h = []; wn.forEach((n, i) => { h.push(`<b class="wh" data-n="${n}" style="left:${i * 10}%;width:10%"></b>`); if (![4, 11, 16].includes(n) ) h.push(`<b class="bl" data-n="${n + 1}" style="left:${i * 10 + 7}%;width:6.4%"></b>`); }); $('keys').insertAdjacentHTML('beforeend', h.join('')); for (const e of document.querySelectorAll('#keys b')) KN.push(e); }
+const base = () => 60 + oct * 12, held = new Map();
+$('keys').addEventListener('pointerdown', e => { const k = e.target.closest('b'); if (!k) return; e.preventDefault(); k.classList.add('dn'); held.set(e.pointerId, k); press(base() + +k.dataset.n); });
+addEventListener('pointermove', e => { const h = held.get(e.pointerId); if (!h) return; const k = document.elementFromPoint(e.clientX, e.clientY)?.closest?.('#keys b'); if (k && k !== h) { h.classList.remove('dn'); k.classList.add('dn'); held.set(e.pointerId, k); press(base() + +k.dataset.n); } });
+for (const v of ['pointerup', 'pointercancel']) addEventListener(v, e => { held.get(e.pointerId)?.classList.remove('dn'); held.delete(e.pointerId); });
+$('pads').innerHTML = Array.from({ length: 16 }, (_, i) => `<button data-i="${i}"></button>`).join('');
+$('pads').addEventListener('pointerdown', e => { const b = e.target.closest('button'); if (b && !b.disabled) { e.preventDefault(); flip(bank * 16 + +b.dataset.i); } });
+$('pads').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { const b = e.target.closest('button'); if (b) { e.preventDefault(); e.stopPropagation(); flip(bank * 16 + +b.dataset.i); } } });
+function keyPaint() {
+  const t = tw(), list = !t && page !== 'title' && page !== 'shop' && !G.solo.state ? inOrder() : null, hint = G.solo.state === 2 && G.diff === 1 ? soloNote(G.solo.notes[G.solo.at]) % 12 : -1;
+  for (const e of KN) {
+    const k = +e.dataset.n, n = base() + k, o = list && list[mbank * 17 + k], c = e.classList;
+    c.toggle('own', !list && !!t && t.note === n && !G.solo.state); c.toggle('off', !list && !(t && t.engine === 0) && !inScale(n));
+    c.toggle('half', !!o && !o.off); c.toggle('dark', !!o && o.off); c.toggle('none', !!list && !o); c.toggle('hint', hint >= 0 && n % 12 === hint);
+    const l = list ? (o ? String(mbank * 17 + k + 1) : '') : k % 12 === 0 ? nn(n) : ''; if (e.textContent !== l) e.textContent = l;
+  }
+}
+const flash = (k, ms) => { if (!k) return; k.classList.add('hit'); setTimeout(() => k.classList.remove('hit'), ms); };
+const QK = 'awsedftgyhujkolp';
+addEventListener('keydown', e => { if (e.repeat || e.metaKey || e.ctrlKey) return; const i = QK.indexOf(e.key); if (i >= 0) return press(base() + i); const m = { ' ': 'PLAY', Enter: 'SEL', Escape: 'HOME', q: 'SEQ', z: 'OCT-', x: 'OCT+' }[e.key]; if (m) { e.preventDefault(); return button(m); } if (e.key === 'ArrowRight') knob('SELECT', 1); if (e.key === 'ArrowLeft') knob('SELECT', -1); if (e.key === 'ArrowUp') knob('PRESETS', 1); if (e.key === 'ArrowDown') knob('PRESETS', -1); });
+document.addEventListener('contextmenu', e => e.preventDefault()); document.addEventListener('gesturestart', e => e.preventDefault());
+
+// ---------- touch on the screen ----------
+cv.onpointerdown = e => {
+  e.preventDefault(); const r = cv.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * 240, y = (e.clientY - r.top) / r.height * 240;
+  if (paused) return pause(false);
+  for (let i = hot.length - 1; i >= 0; i--) { const h = hot[i]; if (x >= h[0] && x <= h[0] + h[2] && y >= h[1] && y <= h[1] + h[3]) return h[4] && h[4](x, y); }
+  if (page === 'title' || y < 20 || y > 200) return;
+  let b = -1, d = 14; C.SLOTS.forEach((s, i) => { const q = Math.hypot(X(s.x) - x, Y(s.y) - y) - (C.at(G, i) ? 4 : 0); if (q < d) { d = q; b = i; } }); // (towers a little easier to hit)
+  if (b >= 0) { const same = b === cur; cur = b; arm = false; if (page !== 'home') page = 'home'; else if (same && !moving) { if (tw()) { page = 'edit'; row = 0; } else if (G.phase === 'build') openShop(null); } if (tw() && !same) Sound.play(tw(), tw().note, now(), 0.5); }
+};
+
+// ---------- drawing ----------
+const { el, rr, line, poly } = Art; let SC = 3;
+const txt = (s, x, y, z = 10, col = T().ink, al = 'left', w = 600) => { g.font = `${w} ${z}px Fredoka,ui-rounded,system-ui,sans-serif`; g.textAlign = al; g.textBaseline = 'alphabetic'; g.fillStyle = col; g.fillText(s, x, y); };
+const fit = (s, x, y, z, w, col, al, wt) => { g.font = `${wt || 600} ${z}px Fredoka,ui-rounded,system-ui,sans-serif`; while (z > 6 && g.measureText(s).width > w) { z -= 0.5; g.font = `${wt || 600} ${z}px Fredoka,ui-rounded,system-ui,sans-serif`; } txt(s, x, y, z, col, al, wt); };
+const zone = (x, y, w, h, f) => hot.push([x, y, w, h, f]);
+const chip = (x, y, w, h, s, on, f, z = 9.5) => { rr(g, x, y, w, h, 4, on ? T().hot : '#ffffff20'); fit(s, x + w / 2, y + h / 2 + z * 0.35, z, w - 4, on ? '#241a12' : T().ink, 'center'); zone(x, y - 2, w, h + 4, f); };
+function size() { SC = S.pixels ? 1 : Math.min(4, Math.max(2, Math.round(cv.clientWidth * (devicePixelRatio || 1) / 240))); cv.width = cv.height = 240 * SC; cv.style.imageRendering = S.pixels ? 'pixelated' : ''; mapCv = document.createElement('canvas'); mapCv.width = mapCv.height = 240 * SC; const m = mapCv.getContext('2d'); m.scale(SC, SC); Art.map(m, S.theme, C, X, Y); }
+function skin() { const r = document.documentElement.style, t = T(); r.setProperty('--shell', t.shell); r.setProperty('--shell2', t.shell2); r.setProperty('--hot', t.hot); const light = S.theme > 0; r.setProperty('--cap', light ? '#241a22' : '#fff6df'); size(); }
+const burst = (x, y, col, n) => { if (!calm) for (let i = 0; i < n && bits.length < 160; i++) { const a = Math.random() * 6.3, v = 0.4 + Math.random() * 1.5; bits.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 0.7, l: 1, col, r: 1 + Math.random() * 1.8 }); } };
+const float = (x, y, s, col) => bits.push({ x: clamp(x, 18, 222), y, vx: 0, vy: -0.45, l: 1.3, s, col: col || T().hot });
+function at(q) { if (q <= 0) return [X(0) + q * 20, Y(1)]; const i = Math.floor(q), f = q - i, a = C.PATH[Math.min(i, 47)], b = i + 1 < 48 ? C.PATH[i + 1] : [0, 7], h = calm ? f : f * 0.45 + (f * f * (3 - 2 * f)) * 0.55; return [X(a[0]) + (X(b[0]) - X(a[0])) * h, Y(a[1]) + (Y(b[1]) - Y(a[1])) * h, b[0] < a[0] ? -1 : 1]; }
+
+function effects(st) {
+  const keep = [];
+  for (const e of fx) {
+    if (e.step > st) { keep.push(e); continue; } if (st - e.step > 4) { if (['clear', 'over', 'win'].indexOf(e.e) < 0) continue; }
+    if (e.t && !G.towers.includes(e.t)) continue;
+    const p = e.t && C.SLOTS[e.t.slot], tx = p && X(p.x), ty = p && Y(p.y);
+    if (e.e === 'shot' || e.e === 'manual') { if (e.e === 'shot') kicks[e.t.id] = performance.now(); const sp = e.k != null ? at(C.posOf(e.s, e.k, st)) : at(p.p); if (!e.ghost || G.jam) bits.push({ beam: [tx, ty - 4, sp[0], sp[1]], l: e.ghost ? 0.45 : 1, col: T().cols[e.t.type], vx: 0, vy: 0, ghost: e.ghost });
+      if (e.e === 'shot' && !G.solo.state) { if (cur === e.t.slot) { const n = typeof e.note === 'number' ? e.note : e.t.note; flash(KN.find(k => base() + +k.dataset.n === n), 90); } else if (!tw() && page !== 'shop') { const i = inOrder().indexOf(e.t) - mbank * 17; flash(KN.find(k => +k.dataset.n === i), 100); } } }
+    if (e.e === 'solo') { page = 'home'; solo = { i: e.i, until: performance.now() + 230 }; const n = soloNote(e.note); flash(KN.find(k => +k.dataset.n === n - 60), 230); if (!e.i) say('The boss plays: watch the keys', 3); }
+    if (e.e === 'sologo') say('Your turn, from a tower near it', 4.5); if (e.e === 'soloend') say('Too late');
+    if (e.e === 'solowin') { shake = calm ? 0 : 8; say('Solo won! +40 coins', 2.5); for (let i = 0; i < 6; i++) Sound.blip(soloNote(i) + 12, i * 0.06, 0.6, 2, 0); for (const m of e.s.m) if (m.seg) { const q = C.posOf(e.s, m.k, st); if (q >= 0 && q < 48) { const [x, y] = at(q); burst(x, y, T().hot, 8); } } }
+    if (e.m) { const [x, y] = at(clamp(C.posOf(e.s, e.m.k, e.step), 0, 48)); if (e.e === 'kill') { burst(x, y, T().mon[e.s.type].a, e.m.seg ? 22 : 8); float(x, y - 8, '+' + e.s.pay); } if (e.e === 'miss') float(x, y - 8, 'Dodge', '#fff'); if (e.e === 'clink') burst(x, y, '#bff3ff', 4); if (e.e === 'mute') { say(T().towers[e.t.type] + ' is silenced. Play it twice to wake it', 4); float(tx, ty - 10, 'Shh', '#fff'); } if (e.e === 'leak') { shake = calm ? 0 : 6; burst(X(0), Y(7), '#ff6a5a', 16); Sound.blip(36, 0, 0.9, 0, 3); } }
+    if (e.e === 'win') { card = true; page = 'home'; save(); retime(); }
+    if (e.e === 'clear') { say(`Wave cleared, bonus ${e.bonus}. Chord ${chordName(G.wave)}`, 3.5); [60, 67, 72, 79].forEach((n, i) => Sound.blip(snapTo(n + S.key), i * 0.09, 0.55, 3, 1)); save(); retime(); }
+    if (e.e === 'over') [55, 51, 48, 43].forEach((n, i) => Sound.blip(n, i * 0.16, 0.6, 4, 1)); if (e.e === 'win') [60, 64, 67, 72, 76, 79, 84].forEach((n, i) => Sound.blip(n, i * 0.1, 0.6, 2, 0));
+  }
+  fx = keep;
+}
+function field(st) {
+  const beat = 1 - (st / 4 - Math.floor(st / 4)), t = tw(), tm = performance.now();
+  g.drawImage(mapCv, 0, 0, 240, 240);
+  if (moving) C.SLOTS.forEach((s, i) => { if (C.at(G, i)) return; const x = X(s.x), y = Y(s.y); rr(g, x - 7.5, y - 7.5, 15, 15, 4, T().slot + 'cc'); g.strokeStyle = moving ? T().hot : '#ffffff66'; g.lineWidth = 1; g.stroke(); line(g, '#ffffff88', 1.2, x - 2.6, y, x + 2.6, y); line(g, '#ffffff88', 1.2, x, y - 2.6, x, y + 2.6); });
+  const tp = C.PATH[C.SLOTS[cur].p]; el(g, X(tp[0]), Y(tp[1]), 7 + beat * 1.5, 7 + beat * 1.5, T().hot + '66');
+  g.save(); g.translate(X(0), Y(7) - 2); Art.castle(g, S.theme, G.hearts, beat); g.restore();
+  // marchers
+  for (const s of G.streams) {
+    if (st < s.start - 1 || (!s.m && !G.jam)) continue; const lo = C.firstAt(s, st - s.start - 49), hi = Math.min(s.count - 1, C.firstAt(s, st - s.start + 1));
+    if (s.m && s.head >= 0) { g.beginPath(); let on = false; for (let k = Math.max(lo, s.head); k <= hi; k++) { const m = s.m[k], q = C.posOf(s, k, st); if (m && m.alive && q > -1 && q < 48) { const [x, y] = at(q); on ? g.lineTo(x, y) : g.moveTo(x, y); on = true; } } g.strokeStyle = '#efe7eebb'; g.lineWidth = 7; g.stroke(); }
+    for (let k = hi; k >= lo; k--) {
+      const q = C.posOf(s, k, st); if (q < -1 || q >= 48) continue; const [x, y, dir = 1] = at(q), m = s.m && s.m[k], hop = calm ? 0 : Math.abs(Math.sin(q * Math.PI)) * 2;
+      if (m && !m.alive && m.die <= st) continue;
+      g.save(); g.translate(x, y - 2);
+      if (!m) { g.globalAlpha = 0.9; Art.note(g, '#ffffffdd', q / 2); g.restore(); continue; }
+      el(g, 0, 9.5, 7, 2, '#0004'); g.translate(0, -hop); const z = m.seg ? 1 : s.type === 3 || s.type === 5 ? 0.74 : 0.94; g.scale(dir * z, z * (1 - 0.06 * Math.cos(q * Math.PI * 2)));
+      if (m.seg) Art.bossPart(g, T(), k === s.head, q / 2); else Art.monster(g, T().mon[s.type], q / 2, { shield: m.shield > 0, armour: m.armour, fog: m.fog });
+      if (st - m.hit < 0.7 && st >= m.hit) { g.globalAlpha = 0.6; el(g, 0, 0, 9, 9, '#fff'); g.globalAlpha = 1; }
+      g.restore();
+      if (m.hp < m.max && m.hp > 0) { rr(g, x - 7, y - 15, 14, 2.6, 1.3, '#000a'); rr(g, x - 7, y - 15, 14 * m.hp / m.max, 2.6, 1.3, m.hp / m.max > 0.4 ? '#8fe36a' : '#ff8a5a'); }
+    }
+  }
+  for (const o of [...G.towers].sort((a, b) => C.SLOTS[a.slot].y - C.SLOTS[b.slot].y)) { const s = C.SLOTS[o.slot], k = Math.max(0, 1 - (tm - (kicks[o.id] || 0)) / 170); g.save(); g.translate(X(s.x), Y(s.y) + 0.5); g.scale(0.84, 0.84); if (o.mute) g.globalAlpha = 0.45; if (o.off) g.globalAlpha = 0.35; if (moving === o) g.globalAlpha = 0.5; Art.tower(g, S.theme, o.type, o.level, calm ? 0 : k); g.restore(); if (o.mute) txt('Shh', X(s.x), Y(s.y) - 11, 8, '#fff', 'center'); }
+  const c = C.SLOTS[cur], z = 11 + beat * 0.8; rr(g, X(c.x) - z, Y(c.y) - z, z * 2, z * 2, 5); g.strokeStyle = '#000a'; g.lineWidth = 3.6; g.stroke(); g.strokeStyle = T().hot; g.lineWidth = 2; g.stroke();
+  bits = bits.filter(b => (b.l -= b.beam ? 0.12 : 0.035) > 0);
+  for (const b of bits) { b.x += b.vx; b.y += b.vy; if (!b.s) b.vy += 0.06; g.globalAlpha = Math.min(1, b.l); if (b.beam) { line(g, b.col, b.ghost ? 1.2 : 2.6, ...b.beam); if (!b.ghost) { line(g, '#fff', 1, ...b.beam); el(g, b.beam[2], b.beam[3], 4 * b.l, 4 * b.l, '#fff'); } } else if (b.s) { g.font = '700 9px Fredoka,sans-serif'; g.textAlign = 'center'; g.lineWidth = 2.6; g.strokeStyle = '#000b'; g.strokeText(b.s, b.x, b.y); txt(b.s, b.x, b.y, 9, b.col, 'center', 700); } else el(g, b.x, b.y, b.r, b.r, b.col); g.globalAlpha = 1; }
+}
+function hud(st) {
+  g.fillStyle = T().panel; g.fillRect(0, 0, 240, 20); g.fillRect(0, 200, 240, 40); g.fillStyle = T().line; g.fillRect(0, 19, 240, 1); g.fillRect(0, 200, 240, 1);
+  const w = G.wave % 10;
+  txt(G.jam ? 'Jam' : `Wave ${G.wave + 1}`, 6, 14, 11, T().ink, 'left', 700);
+  for (let i = 0; i < 4; i++) el(g, 60 + i * 7, 10, Math.floor(st) % 16 >> 2 === i ? 2.6 : 1.6, undefined, Math.floor(st) % 16 >> 2 === i ? T().hot : T().line);
+  if (G.jam) fit(`${bpm()} BPM   ${NAMES[S.key]} ${SCALES[S.scale][0].toLowerCase()}`, 234, 14, 10, 140, T().ink, 'right');
+  else {
+  el(g, 97, 10, 5, 5, '#c98a1e'); el(g, 97, 9.4, 4.2, 4.2, '#ffd65c'); txt(String(Math.floor(G.coins)), 105, 14, 11, G.coins < 15 ? '#ff8a7a' : T().ink, 'left', 700);
+  for (let i = 0; i < 10; i++) { const x = 148 + i * 9.4, on = i < G.hearts; g.beginPath(); g.moveTo(x, 13.5); g.bezierCurveTo(x - 6.4, 9, x - 3, 4.6, x, 8); g.bezierCurveTo(x + 3, 4.6, x + 6.4, 9, x, 13.5); g.fillStyle = on ? '#ff5f6d' : T().line; g.fill(); }
+  }
+  const t = tw(), km = knobMap(), note1 = performance.now() < msgT ? msg : '';
+  if (note1) fit(note1, 120, 212.5, 10, 230, T().hot, 'center');
+  else if (t) { fit(`${T().towers[t.type]}  lv ${t.level}`, 6, 212.5, 10, 112, T().ink, 'left', 700); fit(`${Sound.ENGINES[t.engine].n} ${Sound.ENGINES[t.engine].p[t.preset]}  ${nn(t.note)}`, 234, 212.5, 9.5, 112, T().hot, 'right'); }
+  else fit(page === 'shop' ? 'SELECT: tower   PRESETS: sound' : G.phase === 'build' ? 'Tap again to build here' : 'The keys switch towers on and off', 120, 212.5, 9.5, 230, T().ink, 'center');
+  if (km) km.forEach(([a, b], i) => { const x = 30 + i * 60; txt(a, x, 224, 8.5, T().ink + 'bb', 'center'); if (typeof b === 'number' && page !== 'seq' && page !== 'glo') { rr(g, x - 22, 229, 44, 5, 2.5, '#0006'); rr(g, x - 22, 229, 44 * b / 100, 5, 2.5, T().hot); } else fit(String(b), x, 235, 10.5, 56, T().ink, 'center', 700); });
+  else { const d = G.phase === 'build'; fit(G.jam ? 'Keys switch towers, PLAY pauses' : d ? `${T().mon[w].n} next, chord ${chordName(G.wave)}` : `${C.fighting(G)?.m.filter(m => m.alive).length ?? 0} ${T().mon[w].n}s left`, 120, 229, 10, 226, T().ink, 'center'); }
+}
+function panel(y, h, title) { zone(0, 20, 240, 180, () => { page = 'home'; }); rr(g, 5, y, 230, h, 8, T().panel + 'f4'); g.strokeStyle = T().line; g.lineWidth = 1.5; g.stroke(); zone(5, y, 230, h, null); fit(title, 13, y + 15, 12, 180, T().ink, 'left', 700); g.beginPath(); el(g, 222, y + 11, 7, 7, '#ffffff22'); line(g, T().ink, 1.5, 219.5, y + 8.5, 224.5, y + 13.5); line(g, T().ink, 1.5, 224.5, y + 8.5, 219.5, y + 13.5); zone(208, y, 27, 24, () => { page = 'home'; rec = false; }); }
+const PAGES = {
+  shop() {
+    const y = C.SLOTS[cur].y < 4 ? 98 : 24, Q = C.TYPES[shop], E = Q.engine; panel(y, 98, T().towers[shop]);
+    C.TYPES.forEach((q, i) => { const x = 10 + i * 27.6; rr(g, x, y + 21, 25.6, 28, 5, i === shop ? T().hot + '55' : '#ffffff14'); if (i === shop) { g.strokeStyle = T().hot; g.stroke(); } g.save(); g.globalAlpha = rich(q.price) ? 1 : 0.4; g.translate(x + 12.8, y + 37); Art.tower(g, S.theme, i, 1, 0); g.restore(); zone(x, y + 18, 27, 33, () => pick(i)); });
+    txt(`${Q.job}. Damage ${Q.dmg}`, 13, y + 64, 10); chip(12, y + 70, 24, 22, '‹', false, () => shopSound(-1), 14); chip(126, y + 70, 24, 22, '›', false, () => shopSound(1), 14); fit(Sound.ENGINES[E].p[preset], 81, y + 80, 11, 84, T().hot, 'center', 700); fit(`${Sound.ENGINES[E].n} ${nn(draft().note)}`, 81, y + 91, 8.5, 84, T().ink + 'cc', 'center');
+    chip(162, y + 58, 66, 32, G.jam ? 'Add' : `Buy ${Q.price}`, rich(Q.price), buy, 12);
+  },
+  edit() {
+    const t = tw(); if (!t) return (page = 'home'); const y = C.SLOTS[cur].y < 4 ? 104 : 24, up = t.level < C.MAXLV; panel(y, 92, T().towers[t.type] + ', level ' + t.level);
+    txt(`Damage ${Math.round(C.damage(G, t))}. ${C.TYPES[t.type].job}`, 13, y + 30, 9.5, T().ink + 'cc');
+    [[up ? 'Upgrade' : 'Top level', up ? G.jam ? 'Free' : C.upCost(t) + ' coins' : ''], ['2x speed', t.fast ? (t.speed === 2 ? 'On' : 'Off') : G.jam ? 'Free' : C.fastCost(t) + ' coins'], ['Move', 'Free'], G.jam ? ['Remove', ''] : ['Sell', '+' + C.sellValue(t)]].forEach(([a, b], i) => { chip(11 + i * 55, y + 40, 52, 42, '', row === i, () => { row = i; edit(i); }); fit(a, 37 + i * 55, y + 58, 11, 49, row === i ? '#241a12' : T().ink, 'center', 700); fit(b, 37 + i * 55, y + 73, 9.5, 48, row === i ? '#241a12' : T().ink, 'center'); });
+  },
+  seq(st) {
+    const t = tw(); if (!t) return (page = 'home'); panel(24, 172, T().towers[t.type] + ' sequencer'); const L = t.pat.length;
+    txt('Steps', 13, 53, 9.5, T().ink + 'cc'); C.LENGTHS.forEach((l, i) => chip(46 + i * 46, 43, 42, 15, String(l), l === L, () => { C.setLen(t, l); step0 = 0; bank = 0; }));
+    txt('Speed', 13, 73, 9.5, T().ink + 'cc'); C.SPEEDS.forEach((n, i) => { const lock = i === 2 && !t.fast && !G.jam; chip(46 + i * 61.3, 63, 57.3, 15, lock ? `2x: ${C.fastCost(t)} coins` : n === '1/2' ? 'Half' : n === '1x' ? 'Normal' : 'Double', t.speed === i || (lock && offer > performance.now()), () => speed(i), 9); });
+    const s = C.fighting(G) || G.streams.find(s => s.ghost && s.count > 0 && st >= s.start + C.SLOTS[t.slot].p) || G.streams[0], kk = C.seqAt(s, t, st - s.start - C.SLOTS[t.slot].p), play = kk >= 0 ? kk % L : -1;
+    txt('Hits', 13, 93, 9.5, T().ink + 'cc'); [1, 2, 3, 4].forEach((n, i) => chip(46 + i * 46, 83, 42, 15, String(n), t.pat[step0] != null && t.hits[step0] === n, () => setHits(n)));
+    const cols = Math.min(L, 8), cw = 219.2 / cols, rows = L / cols, h = Math.min(rows < 2 ? 34 : 26, 72 / rows - 2.5);
+    t.pat.forEach((v, i) => { const x = 11 + (i % cols) * cw, y = 104 + Math.floor(i / cols) * (h + 2.5), on = v != null; rr(g, x, y, cw - 2, h, 3.5, on ? T().hot : i % 4 ? '#ffffff16' : '#ffffff2c'); if (i === play) { g.strokeStyle = '#fff'; g.lineWidth = 2; g.stroke(); } else if (i === step0) { g.strokeStyle = T().ink + 'aa'; g.lineWidth = 1; g.stroke(); } if (on) { const q = t.hits[i]; txt(nn(v), x + cw / 2 - 1, y + h / 2 + (q > 1 ? 1.6 : 3.4), 9.5, '#241a12', 'center'); for (let z = 0; q > 1 && z < q; z++) rr(g, x + cw / 2 - 1 - q * 2 + z * 4 + 0.6, y + h - 4.2, 2.8, 2.4, 1, '#241a12'); } else txt(String(i + 1), x + cw / 2 - 1, y + h / 2 + 3, 8, T().ink + '88', 'center'); zone(x - 1, y - 1, cw, h + 2, () => flip(i)); });
+    let rest = 1; t.pat.forEach((v, k) => { if (v != null) rest = Math.max(rest, C.charge(t, k)); });
+    const c = t.pat.filter(v => v != null).length;
+    fit(rec ? 'Recording: play the keys' : !c ? 'No steps on: silent' : G.jam || rest === 1 ? `${c} of ${L} steps on` : `After a rest it hits x${rest}`, 13, 190, 10, 214, rec ? '#ff8a7a' : T().ink);
+  },
+  glo() {
+    panel(24, 172, 'Global'); const val = [T().name, bpm() + ' BPM', SCALES[S.scale][0], NAMES[S.key], S.hits ? 'Hits only' : 'Always', C.DIFFS[S.diff].n, 'Open the bank', S.pixels ? 'FM-1 pixels' : 'Smooth', confirmNew ? 'Sure? Tap again' : 'Leave this one'];
+    ROWS.forEach((r, i) => { const y = 42 + i * 17; rr(g, 11, y, 218, 15.6, 4, row === i ? '#ffffff2a' : '#ffffff0e'); txt(r, 19, y + 11.4, 10); fit(val[i], 160, y + 11.4, 10, 84, row === i ? T().hot : T().ink, 'center', 700);
+      if (i !== 6 && i !== 8) { poly(g, T().hot, 110, y + 7.8, 115, y + 4, 115, y + 11.6); poly(g, T().hot, 212, y + 7.8, 207, y + 4, 207, y + 11.6); }
+      zone(11, y - 0.7, 218, 17, x => { if (row !== 8) confirmNew = false; row = i; if (i === 6 || i === 8) glo(1, true); else glo(x < 140 ? -1 : 1, true); }); });
+  },
+};
+PAGES.bank = () => { // the 20 songs, five a row
+  panel(24, 172, loading ? 'Load a song' : 'Save this song');
+  for (let i = 0; i < SONGS; i++) { const x = 11 + i % 5 * 43.8, y = 46 + Math.floor(i / 5) * 37, o = songs[i], on = i === songSel, c = on ? '#241a12' : T().ink; rr(g, x, y, 41.6, 34, 5, on ? T().hot : o ? '#ffffff30' : '#ffffff10'); txt(String(i + 1), x + 20.8, y + 15, 12, o || on ? c : c + '77', 'center', 700); fit(o ? o.jam ? 'Jam' : 'Wave ' + (o.wave + 1) : 'empty', x + 20.8, y + 28, 9, 38, o || on ? c : c + '77', 'center'); if (o) el(g, x + 6, y + 7, 2.6, 2.6, on ? '#241a12' : THEMES[o.theme || 0].hot); zone(x - 1, y - 1, 43.8, 37, () => songGo(i)); }
+};
+function soloBand(st) { // the boss's phrase: its notes as they are played, and as they are answered
+  const o = G.solo, ans = o.state === 2, L = o.len, x0 = 120 - L * 13; rr(g, 3, 174, 234, 24, 6, T().panel + 'f4'); g.strokeStyle = ans ? T().hot : T().line; g.lineWidth = 1.6; g.stroke();
+  txt(ans ? 'You' : 'Boss', 10, 190, 11, ans ? T().hot : T().ink, 'left', 700);
+  for (let i = 0; i < L; i++) { const done = ans && i < o.at, lit = !ans && solo.i === i && performance.now() < solo.until; rr(g, x0 + i * 26, 177, 24, 18, 4, done || lit ? T().hot : '#ffffff22'); if (done) txt(NAMES[soloNote(o.notes[i]) % 12], x0 + i * 26 + 12, 190, 11, '#241a12', 'center', 700); else if (!lit) el(g, x0 + i * 26 + 12, 186, 2, 2, T().ink + '99'); }
+  if (ans) txt(tw() && C.inReach(G, tw(), st) ? 'in reach' : 'too far', 230, 189, 9, T().ink + 'bb', 'right');
+}
+function title(st) {
+  g.drawImage(mapCv, 0, 0, 240, 240); g.fillStyle = T().panel + 'a6'; g.fillRect(0, 0, 240, 240);
+  T().mon.forEach((m, i) => { const q = ((i * 26 - st * 1.6) % 260 + 260) % 260 - 10; g.save(); g.translate(q, 212 - (calm ? 0 : Math.abs(Math.sin(st * 0.78 + i)) * 3)); g.scale(-1.05, 1.05); Art.monster(g, m, st / 4 + i * 0.3); g.restore(); });
+  g.save(); g.translate(120, 50); g.lineJoin = 'round'; g.font = '700 42px Fredoka,ui-rounded,sans-serif'; g.textAlign = 'center'; g.strokeStyle = T().panel; g.lineWidth = 9; g.strokeText('Keep Time', 0, 4); g.fillStyle = T().hot; g.fillText('Keep Time', 0, 4); g.restore();
+  txt('Your defence is the song', 120, 74, 12, T().ink, 'center');
+  THEMES.forEach((q, i) => chip(8 + i * 56.5, 84, 54, 24, q.name, i === S.theme, () => { setTheme(i - S.theme); store(KEY + '-set', S); }, 10.5));
+  const b = last ? [['Continue', 'load'], ['New game', 'beat'], ['Empty map', 'new']] : [['Start with a beat', 'beat'], ['Empty map', 'new']], w = 216 / b.length;
+  b.forEach(([l, k], i) => chip(12 + i * w, 116, w - 5, 34, l, i === 0, () => start(k), 13));
+  const j = lastJam ? [['Jam', 'jam'], ['New jam', 'newjam']] : [['Jam: no monsters, all free', 'jam']], v = 216 / j.length;
+  j.forEach(([l, k], i) => chip(12 + i * v, 155, v - 5, 24, l, false, () => start(k), 11.5));
+  txt('Sound on. Tap a theme, then start.', 120, 193, 10, T().ink, 'center');
+}
+function endcard(win) {
+  zone(0, 0, 240, 240, again); g.fillStyle = T().panel + 'c0'; g.fillRect(0, 0, 240, 240);
+  fit(win ? 'You kept time' : `The ${T().home} fell`, 120, 78, 28, 220, T().hot, 'center', 700); txt(win ? `Wave ${G.wave} beaten. The whole band is back` : `Wave ${G.wave + 1}, ${G.kills} monsters beaten`, 120, 100, 12, T().ink, 'center');
+  rr(g, 60, 120, 120, 36, 7, T().hot); txt(win ? 'Keep going' : 'Retry this wave', 120, 143, 14, '#241a12', 'center', 700);
+}
+let seen = '';
+function dom() { // light the panel to match the state
+  const t = tw(), sig = [page, cur, oct, rec, arm, paused, G.phase, bank, S.theme, S.scale, S.key, t && t.note, t && t.engine, t && t.pat.join(), t && t.hits.join(), t && t.arp, mbank, G.solo.state, G.solo.at, t ? 0 : inOrder().map(o => o.slot + (o.off ? 'x' : '')).join()].join('|');
+  if (sig !== seen) { seen = sig; keyPaint(); document.body.classList.toggle('seq', page === 'seq' && !rec && !!t); const on = { FX: page === 'fx', ENV: page === 'env', LFO: page === 'lfo', EDIT: page === 'edit', GLO: page === 'glo', SEQ: page === 'seq', REC: rec, SEL: arm || page === 'shop' || !!moving, ARP: !!(t && t.arp), SAVE: page === 'bank' }; for (const b of BT) $('b' + b).classList.toggle('on', !!on[b]); const p = $('bPLAY'); p.classList.add('go'); p.textContent = (G.phase === 'wave' || G.jam) && !paused ? 'PAUSE' : 'PLAY'; p.style.fontSize = p.textContent === 'PAUSE' ? '12px' : '';
+    if (t) [...$('pads').children].forEach((b, i) => { const k = bank * 16 + i; b.disabled = k >= t.pat.length; b.textContent = k + 1; b.classList.toggle('on', t.pat[k] != null); b.setAttribute('aria-label', 'Step ' + (k + 1)); }); }
+}
+function frame() {
+  requestAnimationFrame(frame); hot = []; const st = page === 'title' ? performance.now() / 160 : stepNow();
+  g.setTransform(SC, 0, 0, SC, 0, 0);
+  if (page === 'title') { title(st); return dom(); }
+  effects(st); g.save(); if (shake > 0) { g.translate(Math.sin(shake * 9) * shake * 0.5, 0); shake -= 0.4; } field(st); g.restore(); if (PAGES[page]) PAGES[page](st); if (G.solo.state && page === 'home') soloBand(st); hud(st);
+  if (G.phase === 'over' || card) endcard(card);
+  if (paused) { g.fillStyle = T().panel + 'b0'; g.fillRect(0, 20, 240, 180); txt('Paused', 120, 108, 26, T().hot, 'center', 700); txt('Tap to carry on', 120, 126, 12, T().ink, 'center'); }
+  dom();
+}
+last = store(KEY); lastJam = store(KEY + '-jam'); if (last && !(last.towers && last.towers.length)) last = null;
+skin(); addEventListener('resize', size); new ResizeObserver(size).observe(cv); keyPaint(); requestAnimationFrame(frame);
+window.KT = { get G() { return G; }, S, C, button, knob, press, load, get page() { return page; }, set cur(v) { cur = v; }, stepNow, setTheme, jump(w) { G.wave = w; C.relay(G); retime(); }, get songs() { return songs; }, soloNote, step: () => step0 };
+}
+</script>
+</body></html>

@@ -1,0 +1,75 @@
+# the jam: no monsters, everything free, the notes marching; PLAY pauses; SAVE keeps it apart from the game
+wait 700
+turn SELECT 2
+wait 100
+shot title_jam.png
+tap PLAY
+wait 1500
+expect jam 1
+expect towers 3
+expect coins 110
+wait 6000
+expect peak_db_min -24
+shot jam.png
+turn SELECT 1
+tap SEL
+wait 200
+shot jam_shop.png
+tap SEL
+wait 300
+expect towers 4
+expect coins 110
+tap SEQ
+turn K2 1
+wait 200
+expect fast 1
+expect speed 2
+expect coins 110
+tap HOME
+tap EDIT
+wait 200
+shot jam_edit.png
+tap HOME
+tap PLAY
+wait 200
+expect paused 1
+expect phase 0
+wait 1000
+tap PLAY
+wait 200
+expect paused 0
+expect phase 0
+expect cheat 1
+wait 6000
+shot jam_full.png
+tap SAVE
+wait 300
+tap SEL
+wait 500
+expect songs 1
+expect disk 0
+# leave, start a game, bring the jam back
+tap GLO
+turn SELECT 8
+tap SEL
+tap SEL
+wait 300
+turn SELECT -3
+tap PLAY
+wait 600
+expect jam 0
+expect coins 110
+tap GLO
+turn SELECT 7
+tap SEL
+wait 300
+shot jam_bank.png
+tap SEL
+wait 100
+tap SEL
+wait 600
+expect jam 1
+expect towers 40
+reboot
+wait 700
+expect songs 1

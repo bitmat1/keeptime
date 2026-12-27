@@ -1,0 +1,39 @@
+# every theme, bare and with a band; the later waves, past the tenth
+wait 600
+tap PLAY
+wait 1200
+shot bare0.png
+tap GLO
+turn PRESET 1
+tap HOME
+wait 200
+shot bare1.png
+tap GLO
+turn PRESET 1
+tap HOME
+wait 200
+shot bare2.png
+tap GLO
+turn PRESET 1
+tap HOME
+wait 200
+shot bare3.png
+expect cheat 1
+expect goto7 1
+tap PLAY
+wait 9000
+shot insects8.png
+tap PLAY
+wait 100
+expect paused 1
+shot paused.png
+tap PLAY
+wait 30000
+expect wave 8
+expect goto13 1
+expect bpm 105
+tap PLAY
+wait 9000
+shot insects14.png
+wait 40000
+expect wave >13

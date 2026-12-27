@@ -1,0 +1,103 @@
+# Keep Time in fm1-base's simulator: the pages, a wave, a save and a restart
+wait 700
+shot title.png
+turn PRESET 1
+wait 200
+expect theme 1
+turn PRESET 3
+wait 100
+expect theme 0
+tap PLAY
+wait 1500
+expect towers 3
+expect coins 110
+expect bpm 100
+shot home.png
+wait 4000
+expect peak_db_min -24
+tap SEQ
+wait 300
+shot seq.png
+turn K1 2
+wait 100
+expect len 16
+tapkey w3
+# hits: 1 to 4 a step
+turn SELECT 4
+turn K3 2
+wait 100
+expect nhits 3
+turn K3 5
+wait 100
+expect nhits 4
+wait 200
+shot seq_hits.png
+turn K3 -9
+wait 100
+expect nhits 1
+turn K3 2
+# the speed: half is free, double is offered, refused by another button, then bought with SEL
+turn K2 -1
+wait 100
+expect speed 0
+turn K2 1
+wait 100
+expect speed 1
+turn K2 3
+wait 100
+expect speed 1
+expect fast 0
+expect coins 110
+tap OCT-
+tap SEL
+wait 100
+expect coins 110
+turn K2 1
+wait 50
+tap SEL
+wait 200
+expect fast 1
+expect speed 2
+expect coins 40
+expect gift 1
+wait 1000
+tap SEQ
+turn SELECT 1
+wait 100
+expect cur 9
+# an empty square: SEL opens the shop, a key there sets the note
+tap SEL
+wait 200
+shot shop.png
+tapkey 7
+wait 100
+tap SEL
+wait 200
+expect towers 4
+expect coins 70
+tap EDIT
+wait 200
+shot edit.png
+tap GLO
+wait 200
+shot glo.png
+tap HOME
+tap PLAY
+wait 100
+expect phase 1
+wait 9000
+tapkey 7
+wait 500
+shot wave1.png
+wait 26000
+expect phase 0
+expect wave 1
+expect kills >20
+reboot
+wait 700
+shot title_continue.png
+tap PLAY
+wait 500
+expect wave 1
+expect towers 4
+expect speed 2

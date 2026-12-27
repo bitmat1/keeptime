@@ -1,0 +1,81 @@
+# the shop: SELECT or ALGO picks the tower, PRESET its sound, SEL adds it; a tower keeps its engine
+wait 600
+tap PLAY
+wait 600
+expect towers 3
+expect type 1
+expect gift 1
+turn SELECT 1
+tap SEL
+wait 200
+expect page 2
+expect shop 1
+expect cur 9
+turn SELECT 1
+wait 100
+expect shop 2
+expect preset 2
+expect cur 9
+turn ALGO 1
+wait 100
+expect shop 3
+turn ALGO -4
+wait 100
+expect shop 7
+turn SELECT 1
+wait 100
+expect shop 0
+turn PRESET 5
+wait 200
+expect preset 5
+shot shop_lofi.png
+peakreset
+turn PRESET -6
+wait 400
+expect preset 7
+expect peak_db_min -30
+tap SEL
+wait 200
+expect towers 4
+expect type 0
+expect preset 7
+turn ALGO 1
+wait 100
+expect type 0
+expect preset 7
+turn PRESET 1
+wait 100
+expect preset 0
+# the drum tower: its note follows the drum
+turn SELECT -1
+wait 100
+expect type 1
+expect note 48
+turn PRESET 1
+wait 100
+expect preset 1
+expect note 60
+turn PRESET 10
+wait 100
+expect preset 11
+expect note 72
+shot shaker.png
+turn PRESET 1
+wait 100
+expect preset 0
+expect note 48
+# the shop's drum list, all twelve
+turn SELECT 1
+turn SELECT 2
+tap SEL
+wait 100
+turn ALGO 1
+wait 100
+expect shop 1
+turn PRESET -1
+wait 100
+expect preset 11
+shot shop_drum.png
+tap HOME
+wait 100
+expect page 1
